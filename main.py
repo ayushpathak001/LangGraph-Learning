@@ -18,10 +18,16 @@ client = OpenAI(
 class QueryIdenitifier(BaseModel):
     is_coding_query : bool
 
+class ValidateCode(BaseModel):
+    is_valid_code : bool
+
 class State(TypedDict):
     user_query : str
     result : str | None
+    is_valid_code : bool
     is_coding_query :bool
+
+
 
 
 def query_idenitify_agent(state : State) -> State:
@@ -106,7 +112,7 @@ def General_query_agent(state : State)->State:
                     {
                         "role" : "user" , 
                         "content" : user_query
-                    }
+                    } 
                     ],
             temperature=0.3,
             max_tokens=300,
@@ -116,6 +122,49 @@ def General_query_agent(state : State)->State:
     return state
 
 
+def validate_agent(state : State) -> State:
+    print("==== Calling validate_agent ===")
+    user_query = state["user_query"]
+
+    code = state["result"]
+    SYSTEM_PROMPT = f"""
+    You are a code validation agent. Validate the given code against the user's query.
+
+    Query: {user_query}
+    Code: {code}
+
+    Check correctness, completeness, and whether the code fulfills the query.
+    Return only: VALID or INVALID, with a brief reason.
+    """
+    # Todo: call LLM
+    response = client.chat.completions.parse(
+        model="openai/gpt-oss-20b",
+        messages=[
+                {
+                    "role": "system",
+                    "content": SYSTEM_PROMPT
+                },
+                {
+                    "role" : "user" , 
+                    "content" : user_query
+                }
+                ],
+        response_format=ValidateCode,
+        temperature=0.3,
+        max_tokens=300,
+        )
+    
+    
+    state["is_valid_code"] = response.choices[0].message.parsed.is_valid_code
+        
+    return state
+
+def route_validate_agent(state : State)->Literal["code" ,"__END__"]:
+    print("=== Calling route_validate_agent ===")
+    is_valid_code = state["is_valid_code"]
+    return "__END__" if is_valid_code else "code"
+
+
 graph_builder = StateGraph(State)
 
 # add node 
@@ -123,14 +172,18 @@ graph_builder.add_node("query_idenitify_agent" , query_idenitify_agent)
 graph_builder.add_node("route_query_agent" , route_query_agent)
 graph_builder.add_node("coding_agent" , coding_agent)
 graph_builder.add_node("General_query_agent" , General_query_agent)
+graph_builder.add_node("route_validate_agent" , route_validate_agent)
+graph_builder.add_node("validate_agent" , validate_agent)
 
 
 # add Edges 
 graph_builder.add_edge(START , "query_idenitify_agent")
 graph_builder.add_conditional_edges("query_idenitify_agent" , route_query_agent , {"code" : "coding_agent" , "gerenal" : "General_query_agent" })
-graph_builder.add_edge("coding_agent" , END)
+
 graph_builder.add_edge("General_query_agent" , END)
 
+graph_builder.add_edge("coding_agent" , "validate_agent")
+graph_builder.add_conditional_edges("validate_agent" , route_validate_agent , {"code" : "coding_agent" , "__END__" : END })
 
 # compile
 graph = graph_builder.compile()
@@ -145,12 +198,23 @@ def main():
         "result" : None
     }
 
-    # call Graph or invoke Graph 
-    output = graph.invoke(_state)
+    # # call Graph or invoke Graph 
+    # output = graph.invoke(_state)
 
-    # printing output here 
-    print(output["result"])
+    # # printing output here 
+    # print(output["result"])
     
+
+    # Streaming or langgraph Streaming 
+    events = graph.stream(_state)
+    for event in events:
+        print(event)
+
+
+    # monitoring 
+
+
+
 
 
 main()
