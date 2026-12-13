@@ -41,7 +41,7 @@ def main():
     MONGODB_URI= "mongodb://admin:admin@localhost:27017"
     config = {
         "configurable": {
-            "thread_id": "12"
+            "thread_id": "1"
         }
     }
     with MongoDBSaver.from_conn_string(MONGODB_URI) as checkpointer:
