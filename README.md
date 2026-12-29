@@ -23,6 +23,32 @@ Created for learning, practicing, and maintaining code examples for future revis
 - **Libraries:** LangChain, OpenAI, Python-dotenv
 - **IDE:** Visual Studio Code
 
+
+## Human-in-the-Loop (HITL) — Example 1: Email Generator & Approval
+
+A simple LangGraph workflow that generates an email draft from user input and pauses for human review before proceeding to the send step.
+
+### What I Learned Today
+- **Human-in-the-Loop Flow:** How to insert a manual approval checkpoint (`yes`/`no`) between an LLM generation node and a final action node.
+- **Groq with the OpenAI SDK:** How to route `openai.OpenAI` requests to Groq by setting `base_url="https://api.groq.com/openai/v1"` and loading `GROQ_API_KEY` from `.env`.
+- **API Debugging Workflow:** Isolating authentication (`401`), model availability (`404`), and token budget (`finish_reason`) issues with a standalone test script before running the full graph.
+
+### How It Works
+1. Takes a natural-language prompt from the user describing the email to write.
+2. Runs the `email_generator` node to draft the subject and body using Groq.
+3. Displays the draft for human review and asks for approval (`yes`/`no`).
+4. On `yes`, prompts for the recipient's email address and simulates sending the email.
+
+### Setup & Run
+```bash
+# 1. Create a .env file with your Groq key
+GROQ_API_KEY=gsk_your_api_key_here
+
+# 2. Run the example
+python Human_in_the_loop/example_1/main.py
+
+
+
 ## 📂 Repository Structure
 
 ```text
@@ -106,10 +132,10 @@ This repository will gradually cover:
 - [x] Query routing
 - [x] General query agent
 - [x] Code validation agent
-- [ ] Advanced state management
+- [x] Advanced state management
 - [ ] Tool integration
 - [ ] Memory implementation
-- [ ] Human-in-the-loop
+- [x] Human-in-the-loop
 - [ ] Multi-agent systems
 
 ## 🎯 Purpose
