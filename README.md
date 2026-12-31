@@ -33,6 +33,23 @@ A simple LangGraph workflow that generates an email draft from user input and pa
 - **Groq with the OpenAI SDK:** How to route `openai.OpenAI` requests to Groq by setting `base_url="https://api.groq.com/openai/v1"` and loading `GROQ_API_KEY` from `.env`.
 - **API Debugging Workflow:** Isolating authentication (`401`), model availability (`404`), and token budget (`finish_reason`) issues with a standalone test script before running the full graph.
 
+
+## Example 2: Amazon Customer Support (Human-in-the-Loop)
+
+A stateful Amazon customer support chatbot built with **LangGraph**, **MongoDB checkpointing**, and **Human-in-the-Loop (HITL)** escalation. When the assistant needs backend or account-specific information (like order status or coupon codes), it pauses execution using `interrupt()` and waits for a human support agent to reply via `Command(resume=...)`.
+
+### Key Features
+- **Persistent Memory:** Uses `MongoDBSaver` (`langgraph-checkpoint-mongodb`) to save and resume conversation state by `thread_id`.
+- **Smart Escalation:** Custom system prompt and `human_assistant` tool ensure casual greetings are handled by the AI while real-time or account-specific queries pause for human input.
+- **Multi-Turn Context for Support Agents:** Displays the last 3 `HumanMessage` entries from the graph state so the human agent always sees the real underlying issue (even if the user's latest message is just *"ask human support"*).
+- **Separate Customer & Support Loops:** Run customer chat (`customer.py`) and human support resolution (`main.py` / `human_support()`) independently against the same MongoDB checkpoint thread.
+
+### Setup & Dependencies
+```powershell
+pip install langgraph langgraph-checkpoint-mongodb langchain-openai pymongo
+
+
+
 ### How It Works
 1. Takes a natural-language prompt from the user describing the email to write.
 2. Runs the `email_generator` node to draft the subject and body using Groq.
@@ -133,9 +150,9 @@ This repository will gradually cover:
 - [x] General query agent
 - [x] Code validation agent
 - [x] Advanced state management
+- [x] Human-in-the-loop
 - [ ] Tool integration
 - [ ] Memory implementation
-- [x] Human-in-the-loop
 - [ ] Multi-agent systems
 
 ## 🎯 Purpose
